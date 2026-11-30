@@ -3,7 +3,7 @@ Imports System.Security.Principal
 Imports System.Text.RegularExpressions
 
 Module Module1
-    Private Const strVersionString As String = "1.76.1"
+    Private Const strVersionString As String = "1.76.2"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
@@ -106,6 +106,7 @@ Module Module1
         Dim strCurrentLocation As String = AppDomain.CurrentDomain.BaseDirectory
         Dim extractedFiles As New Specialized.StringCollection
         Dim parsedArguments As Dictionary(Of String, Object) = ParseArguments(ConsoleApplicationBase.CommandLineArgs)
+        Dim boolIsNGENCompatible As Boolean = True
 
         If parsedArguments.Count > 0 AndAlso parsedArguments.ContainsKey("programcode") Then
             strProgramCode = parsedArguments("programcode")
@@ -114,12 +115,14 @@ Module Module1
                 strProgramCode = strProgramCode.Trim
 
                 If strProgramCode.Equals("hasher", StringComparison.OrdinalIgnoreCase) Then
+                    boolIsNGENCompatible = False
                     strZIPFile = "Hasher.zip"
                     strProgramEXE = "Hasher.exe"
 
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating Hasher.")
                 ElseIf strProgramCode.Equals("simpleqr", StringComparison.OrdinalIgnoreCase) Then
+                    boolIsNGENCompatible = False
                     strZIPFile = "SimpleQR.zip"
                     strProgramEXE = "SimpleQR.exe"
 
@@ -138,6 +141,7 @@ Module Module1
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating DNS Over HTTPS Well Known Servers.")
                 ElseIf strProgramCode.Equals("freesyslog", StringComparison.OrdinalIgnoreCase) Then
+                    boolIsNGENCompatible = False
                     strZIPFile = "Free SysLog.zip"
                     strProgramEXE = "Free SysLog.exe"
 
@@ -349,11 +353,14 @@ Module Module1
                 End Try
             End Using
 
-            If AreWeAnAdministrator() Then
-                RunNGEN(extractedFiles)
-            Else
+            If Not boolIsNGENCompatible Then
+                ColoredConsoleLineWriter("INFO:")
+                Console.WriteLine(" Skipping NGEN, it's not compatible with this program.")
+            ElseIf Not AreWeAnAdministrator() Then
                 ColoredConsoleLineWriter("INFO:")
                 Console.WriteLine(" Skipping NGEN process since we're not running as an administrator.")
+            Else
+                RunNGEN(extractedFiles)
             End If
 
             Console.ForegroundColor = ConsoleColor.Green
