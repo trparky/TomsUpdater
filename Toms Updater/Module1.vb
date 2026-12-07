@@ -3,7 +3,7 @@ Imports System.Security.Principal
 Imports System.Text.RegularExpressions
 
 Module Module1
-    Private Const strVersionString As String = "1.76.4"
+    Private Const strVersionString As String = "1.76.5"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
@@ -387,9 +387,16 @@ Module Module1
     ' function so that we can use them to write the file to disk.
     Private Function WriteExtractedFileToDisk(strCurrentLocation As String, ByRef fileInZIP As Compression.ZipArchiveEntry, ByRef zipFileMemoryStream As MemoryStream) As Boolean
         Try
+            ' Generate a random temporary file path in the application's installation
+            ' directory to ensure that the temporary file resides on the same volume.
+            Dim strTempFilePath As String = Path.Combine(strCurrentLocation, Path.GetRandomFileName())
+
+            ' This contains the path of the file we're extracting from the ZIP file.
+            Dim strFileNamePath As String = Path.Combine(strCurrentLocation, fileInZIP.FullName)
+
             ' This is the destination path of the file we're extracting from the ZIP file. We use Path.GetDirectoryName to get the
             ' directory of the file we are extracting and combine it with the current location of the updater.exe file.
-            Dim strDestinationPath As String = Path.GetDirectoryName(Path.Combine(strCurrentLocation, fileInZIP.FullName))
+            Dim strDestinationPath As String = Path.GetDirectoryName(strFileNamePath)
 
             ' This checks to see if the strDestinationPath exists. If it doesn't then we create it.
             If Not Directory.Exists(strDestinationPath) Then
@@ -398,10 +405,22 @@ Module Module1
 
             ' This writes the contents of the zipFileMemoryStream to disk at the specified path. We use
             ' FileMode.OpenOrCreate to open the file if it exists or create it if it doesn't.
-            Using fileStream As New FileStream(Path.Combine(strCurrentLocation, fileInZIP.FullName), FileMode.OpenOrCreate)
+            Using fileStream As New FileStream(strTempFilePath, FileMode.OpenOrCreate)
                 fileStream.SetLength(0) ' Truncate the file to zero length before writing new contents.
                 zipFileMemoryStream.CopyTo(fileStream) ' Copies the contents of the zipFileMemoryStream to the fileStream, which writes it to disk.
             End Using
+
+            ' This checks to see if the file we're extracting from the ZIP file already exists on disk. If it does then
+            ' we replace it with the new file we just wrote to disk. If it doesn't then we move the new file we just
+            ' wrote to disk to the destination path.
+            If File.Exists(strFileNamePath) Then
+                ' This replaces the existing file with the new file we just wrote to disk.
+                ' We use File.Replace() to replace the existing file with the new file.
+                File.Replace(strTempFilePath, strFileNamePath, Nothing)
+            Else
+                ' This moves the new file we just wrote to disk to the destination path.
+                File.Move(strTempFilePath, strFileNamePath)
+            End If
 
             Console.WriteLine(" Done.") ' This tells the user that we're done writing the file to disk.
 
@@ -413,6 +432,17 @@ Module Module1
 
             ColoredConsoleLineWriter("ERROR:", ConsoleColor.Red)
             Console.Write(" An IOException occurred while extracting files from ZIP file. Update process aborted.")
+
+            Threading.Thread.Sleep(TimeSpan.FromSeconds(5).TotalMilliseconds)
+
+            Return False
+        Catch ex As UnauthorizedAccessException
+            Console.ForegroundColor = ConsoleColor.Red
+            Console.WriteLine(" Failed. An Unauthorized AccessException occurred.")
+            Console.ResetColor()
+
+            ColoredConsoleLineWriter("ERROR:", ConsoleColor.Red)
+            Console.Write(" An Unauthorized Access Exception occurred while extracting files from ZIP file. Update process aborted.")
 
             Threading.Thread.Sleep(TimeSpan.FromSeconds(5).TotalMilliseconds)
 
