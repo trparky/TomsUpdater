@@ -257,7 +257,9 @@ Module Module1
                 Console.WriteLine(" Opening ZIP file for file extraction.")
 
                 ' This sets up the variables that we use later in this code.
-                Dim strLocalFileHash, strHashOfFileInZIP, strDestinationPath As String
+                Dim strLocalFileHash, strHashOfFileInZIP As String
+                Dim strDestinationPath As String = Nothing
+                Dim strExtractionRoot As String = Path.GetFullPath(strCurrentLocation).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) & Path.DirectorySeparatorChar
 
                 Try
                     ' This is the zipFileObject that's used to extract the contents of the ZIP file we downloaded from the web.
@@ -274,6 +276,14 @@ Module Module1
                                 If fileInZIP Is Nothing Then Continue For
                                 If String.IsNullOrEmpty(fileInZIP.Name) Then Continue For
 
+                                ' Validate the entry before opening or writing it. The trailing separator on the
+                                ' canonical root prevents a sibling folder with the same prefix from passing.
+                                If Not TryGetSafeDestinationPath(strExtractionRoot, fileInZIP.FullName, strDestinationPath) Then
+                                    ColoredConsoleLineWriter("ERROR:", ConsoleColor.Red)
+                                    Console.WriteLine($" ZIP entry ""{fileInZIP.FullName}"" points outside the extraction directory or has an invalid path.")
+                                    Exit Sub
+                                End If
+
                                 ' This is the MemoryStream that'll hold the contents of the file we are extracting from the ZIP file.
                                 Using workingMemoryStream As New MemoryStream
                                     ' This is the stream that holds the contents of the file we are extracting from the ZIP file. We use
@@ -286,56 +296,42 @@ Module Module1
                                     ' This sets the position of the workingMemoryStream object to 0 so that we can read from it.
                                     workingMemoryStream.Position = 0
 
-                                    ' This is the destination path of the file we're extracting from the ZIP file. We use Path.GetFullPath to get the
-                                    ' full path of the file we are extracting and combine it with the current location of the updater.exe file.
-                                    strDestinationPath = Path.GetFullPath(Path.Combine(strCurrentLocation, fileInZIP.FullName))
+                                    strLocalFileHash = String.Empty ' We reset the strLocalFileHash variable to an empty string so that we can use it to store the hash of the local file if it exists.
 
-                                    ' This checks to see if the strDestinationPath starts with the strCurrentLocation. If it doesn't then we assume that the
-                                    ' fileInZIP.FullName is trying to extract a file outside of the current location and we abort the update process.
-                                    If strDestinationPath.StartsWith(strCurrentLocation, StringComparison.OrdinalIgnoreCase) Then
-                                        strLocalFileHash = String.Empty ' We reset the strLocalFileHash variable to an empty string so that we can use it to store the hash of the local file if it exists.
+                                    ' This checks to see if the file we're extracting from the ZIP file already exists on disk. If it does then we get the hash of the local file and compare
+                                    ' it to the hash of the file in the ZIP file. If they are the same then we skip extracting the file and continue to the next file in the ZIP file.
+                                    If File.Exists(strDestinationPath) Then
+                                        ' This gets the hash of the local file and stores it in the strLocalFileHash variable.
+                                        strLocalFileHash = GetFileHash(strDestinationPath)
+                                    End If
 
-                                        ' This checks to see if the file we're extracting from the ZIP file already exists on disk. If it does then we get the hash of the local file and compare
-                                        ' it to the hash of the file in the ZIP file. If they are the same then we skip extracting the file and continue to the next file in the ZIP file.
-                                        If File.Exists(strDestinationPath) Then
-                                            ' This gets the hash of the local file and stores it in the strLocalFileHash variable.
-                                            strLocalFileHash = GetFileHash(strDestinationPath)
-                                        End If
+                                    ' This gets the hash of the file in the ZIP file and stores it in the strHashOfFileInZIP variable.
+                                    strHashOfFileInZIP = GetFileHash(workingMemoryStream)
 
-                                        ' This gets the hash of the file in the ZIP file and stores it in the strHashOfFileInZIP variable.
-                                        strHashOfFileInZIP = GetFileHash(workingMemoryStream)
-
-                                        ' This compares the hash of the local file to the hash of the file in the ZIP file. If they are
-                                        ' the same then we skip extracting the file and continue to the next file in the ZIP file.
-                                        If strLocalFileHash.Equals(strHashOfFileInZIP, StringComparison.OrdinalIgnoreCase) Then
-                                            ' Tell the user that the local file is the same as the file in the ZIP file and there's no need to update it.
-                                            ColoredConsoleLineWriter("INFO:")
-                                            Console.WriteLine($" Local file ""{fileInZIP.FullName}"" is the same, there's no need to update it.")
-                                        Else
-                                            ' This sets the position of the workingMemoryStream object to 0 so that we can read from it again.
-                                            workingMemoryStream.Position = 0
-
-                                            ' This tells the user that we're extracting the file from the ZIP file and writing it to disk.
-                                            ColoredConsoleLineWriter("INFO:")
-                                            Console.Write($" Extracting and writing file ""{fileInZIP.FullName}"" to ""{strDestinationPath}""...")
-
-                                            ' This checks to see if the file we're extracting from the ZIP file is an .exe or .dll file. If
-                                            ' it is then we add it to the extractedFiles collection so that we can run NGEN on it later.
-                                            If fileInZIP.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) OrElse fileInZIP.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) Then
-                                                extractedFiles.Add(strDestinationPath)
-                                            End If
-
-                                            ' This calls the WriteExtractedFileToDisk function to write the contents of the workingMemoryStream
-                                            ' object to disk. If it fails then we abort the update process. The workingMemoryStream object
-                                            ' contains the contents of the file we're extracting from the ZIP file.
-                                            If Not WriteExtractedFileToDisk(strCurrentLocation, fileInZIP, workingMemoryStream) Then Exit Sub
-                                        End If
+                                    ' This compares the hash of the local file to the hash of the file in the ZIP file. If they are
+                                    ' the same then we skip extracting the file and continue to the next file in the ZIP file.
+                                    If strLocalFileHash.Equals(strHashOfFileInZIP, StringComparison.OrdinalIgnoreCase) Then
+                                        ' Tell the user that the local file is the same as the file in the ZIP file and there's no need to update it.
+                                        ColoredConsoleLineWriter("INFO:")
+                                        Console.WriteLine($" Local file ""{fileInZIP.FullName}"" is the same, there's no need to update it.")
                                     Else
-                                        ' This tells the user that the fileInZIP.FullName is trying to extract a
-                                        ' file outside of the current location and we abort the update process.
-                                        ColoredConsoleLineWriter("ERROR:")
-                                        Console.WriteLine($" ZIP entry ""{fileInZIP.FullName}"" points outside the extraction directory.")
-                                        Exit Sub
+                                        ' This sets the position of the workingMemoryStream object to 0 so that we can read from it again.
+                                        workingMemoryStream.Position = 0
+
+                                        ' This tells the user that we're extracting the file from the ZIP file and writing it to disk.
+                                        ColoredConsoleLineWriter("INFO:")
+                                        Console.Write($" Extracting and writing file ""{fileInZIP.FullName}"" to ""{strDestinationPath}""...")
+
+                                        ' This checks to see if the file we're extracting from the ZIP file is an .exe or .dll file. If
+                                        ' it is then we add it to the extractedFiles collection so that we can run NGEN on it later.
+                                        If fileInZIP.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) OrElse fileInZIP.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) Then
+                                            extractedFiles.Add(strDestinationPath)
+                                        End If
+
+                                        ' This calls the WriteExtractedFileToDisk function to write the contents of the workingMemoryStream
+                                        ' object to disk. If it fails then we abort the update process. The workingMemoryStream object
+                                        ' contains the contents of the file we're extracting from the ZIP file.
+                                        If Not WriteExtractedFileToDisk(strExtractionRoot, strDestinationPath, workingMemoryStream) Then Exit Sub
                                     End If
                                 End Using
                             Next
@@ -381,21 +377,33 @@ Module Module1
         End If
     End Sub
 
-    ' This function is the meat and potatoes of the update process. It takes the contents of the workingMemoryStream object, which
-    ' contains the contents of the file we're extracting from the ZIP file, and writes it to disk at the specified path. If it
-    ' fails then we abort the update process. We pass the strCurrentLocation, fileInZIP, and workingMemoryStream objects to this
-    ' function so that we can use them to write the file to disk.
-    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, ByRef fileInZIP As Compression.ZipArchiveEntry, ByRef zipFileMemoryStream As MemoryStream) As Boolean
+    ' Resolve an entry against the canonical extraction root and require a directory boundary.
+    ' This rejects absolute paths, parent traversal, and sibling paths with the same prefix.
+    Private Function TryGetSafeDestinationPath(strExtractionRoot As String, strEntryName As String, ByRef strDestinationPath As String) As Boolean
+        strDestinationPath = Nothing
+
+        Try
+            If Path.IsPathRooted(strEntryName) OrElse strEntryName.IndexOf(":"c) >= 0 Then Return False
+
+            strDestinationPath = Path.GetFullPath(Path.Combine(strExtractionRoot, strEntryName))
+            Return strDestinationPath.StartsWith(strExtractionRoot, StringComparison.OrdinalIgnoreCase)
+        Catch ex As ArgumentException
+            Return False
+        Catch ex As NotSupportedException
+            Return False
+        Catch ex As PathTooLongException
+            Return False
+        End Try
+    End Function
+
+    ' Write the entry using the destination path already validated by TryGetSafeDestinationPath.
+    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, strFileNamePath As String, ByRef zipFileMemoryStream As MemoryStream) As Boolean
         Try
             ' Generate a random temporary file path in the application's installation
             ' directory to ensure that the temporary file resides on the same volume.
             Dim strTempFilePath As String = Path.Combine(strCurrentLocation, Path.GetRandomFileName())
 
-            ' This contains the path of the file we're extracting from the ZIP file.
-            Dim strFileNamePath As String = Path.Combine(strCurrentLocation, fileInZIP.FullName)
-
-            ' This is the destination path of the file we're extracting from the ZIP file. We use Path.GetDirectoryName to get the
-            ' directory of the file we are extracting and combine it with the current location of the updater.exe file.
+            ' Find the destination directory from the validated path.
             Dim strDestinationPath As String = Path.GetDirectoryName(strFileNamePath)
 
             ' This checks to see if the strDestinationPath exists. If it doesn't then we create it.
