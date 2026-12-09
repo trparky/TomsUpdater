@@ -258,6 +258,7 @@ Module Module1
 
                 ' This sets up the variables that we use later in this code.
                 Dim strLocalFileHash, strHashOfFileInZIP, strDestinationPath As String
+                Dim strExtractionRoot As String = Path.GetFullPath(strCurrentLocation).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) & Path.DirectorySeparatorChar
 
                 Try
                     ' This is the zipFileObject that's used to extract the contents of the ZIP file we downloaded from the web.
@@ -288,11 +289,10 @@ Module Module1
 
                                     ' This is the destination path of the file we're extracting from the ZIP file. We use Path.GetFullPath to get the
                                     ' full path of the file we are extracting and combine it with the current location of the updater.exe file.
-                                    strDestinationPath = Path.GetFullPath(Path.Combine(strCurrentLocation, fileInZIP.FullName))
+                                    strDestinationPath = Path.GetFullPath(Path.Combine(strExtractionRoot, fileInZIP.FullName))
 
-                                    ' This checks to see if the strDestinationPath starts with the strCurrentLocation. If it doesn't then we assume that the
-                                    ' fileInZIP.FullName is trying to extract a file outside of the current location and we abort the update process.
-                                    If strDestinationPath.StartsWith(strCurrentLocation, StringComparison.OrdinalIgnoreCase) Then
+                                    ' Only extract relative entries whose resolved path is inside the installation directory.
+                                    If Not Path.IsPathRooted(fileInZIP.FullName) AndAlso Not fileInZIP.FullName.Contains(":"c) AndAlso strDestinationPath.StartsWith(strExtractionRoot, StringComparison.OrdinalIgnoreCase) Then
                                         strLocalFileHash = String.Empty ' We reset the strLocalFileHash variable to an empty string so that we can use it to store the hash of the local file if it exists.
 
                                         ' This checks to see if the file we're extracting from the ZIP file already exists on disk. If it does then we get the hash of the local file and compare
@@ -328,7 +328,7 @@ Module Module1
                                             ' This calls the WriteExtractedFileToDisk function to write the contents of the workingMemoryStream
                                             ' object to disk. If it fails then we abort the update process. The workingMemoryStream object
                                             ' contains the contents of the file we're extracting from the ZIP file.
-                                            If Not WriteExtractedFileToDisk(strCurrentLocation, fileInZIP, workingMemoryStream) Then Exit Sub
+                                            If Not WriteExtractedFileToDisk(strCurrentLocation, strDestinationPath, workingMemoryStream) Then Exit Sub
                                         End If
                                     Else
                                         ' This tells the user that the fileInZIP.FullName is trying to extract a
@@ -383,16 +383,13 @@ Module Module1
 
     ' This function is the meat and potatoes of the update process. It takes the contents of the workingMemoryStream object, which
     ' contains the contents of the file we're extracting from the ZIP file, and writes it to disk at the specified path. If it
-    ' fails then we abort the update process. We pass the strCurrentLocation, fileInZIP, and workingMemoryStream objects to this
+    ' fails then we abort the update process. We pass the strCurrentLocation, validated destination path, and workingMemoryStream objects to this
     ' function so that we can use them to write the file to disk.
-    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, ByRef fileInZIP As Compression.ZipArchiveEntry, ByRef zipFileMemoryStream As MemoryStream) As Boolean
+    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, strFileNamePath As String, ByRef zipFileMemoryStream As MemoryStream) As Boolean
         Try
             ' Generate a random temporary file path in the application's installation
             ' directory to ensure that the temporary file resides on the same volume.
             Dim strTempFilePath As String = Path.Combine(strCurrentLocation, Path.GetRandomFileName())
-
-            ' This contains the path of the file we're extracting from the ZIP file.
-            Dim strFileNamePath As String = Path.Combine(strCurrentLocation, fileInZIP.FullName)
 
             ' This is the destination path of the file we're extracting from the ZIP file. We use Path.GetDirectoryName to get the
             ' directory of the file we are extracting and combine it with the current location of the updater.exe file.
