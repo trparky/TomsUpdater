@@ -319,9 +319,10 @@ Module Module1
                                             ColoredConsoleLineWriter("INFO:")
                                             Console.Write($" Extracting and writing file ""{fileInZIP.FullName}"" to ""{strDestinationPath}""...")
 
-                                            ' This checks to see if the file we're extracting from the ZIP file is an .exe or .dll file. If
+                                            ' First we check to see if the value of boolIsNGENCompatible is True, if so then we check
+                                            ' to see if the file we're extracting from the ZIP file is an .exe or .dll file. If
                                             ' it is then we add it to the extractedFiles collection so that we can run NGEN on it later.
-                                            If fileInZIP.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) OrElse fileInZIP.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) Then
+                                            If boolIsNGENCompatible AndAlso (fileInZIP.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) OrElse fileInZIP.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) Then
                                                 extractedFiles.Add(strDestinationPath)
                                             End If
 
