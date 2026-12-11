@@ -3,7 +3,7 @@ Imports System.Security.Principal
 Imports System.Text.RegularExpressions
 
 Module Module1
-    Private Const strVersionString As String = "1.76.8"
+    Private Const strVersionString As String = "1.76.9"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
@@ -337,6 +337,7 @@ Module Module1
         Dim extractedFiles As New Specialized.StringCollection
         Dim parsedArguments As Dictionary(Of String, Object) = ParseArguments(ConsoleApplicationBase.CommandLineArgs)
         Dim boolIsNGENCompatible As Boolean = True
+        Dim boolRunDeleteDotNetBinaries As Boolean = False
 
         If parsedArguments.Count > 0 AndAlso parsedArguments.ContainsKey("programcode") Then
             strProgramCode = parsedArguments("programcode")
@@ -345,7 +346,7 @@ Module Module1
                 strProgramCode = strProgramCode.Trim
 
                 If strProgramCode.Equals("hasher", StringComparison.OrdinalIgnoreCase) Then
-                    DeleteDotNetBinaries(strCurrentLocation)
+                    boolRunDeleteDotNetBinaries = True
 
                     boolIsNGENCompatible = False
                     strZIPFile = "Hasher.zip"
@@ -354,7 +355,7 @@ Module Module1
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating Hasher.")
                 ElseIf strProgramCode.Equals("simpleqr", StringComparison.OrdinalIgnoreCase) Then
-                    DeleteDotNetBinaries(strCurrentLocation)
+                    boolRunDeleteDotNetBinaries = True
 
                     boolIsNGENCompatible = False
                     strZIPFile = "SimpleQR.zip"
@@ -363,7 +364,7 @@ Module Module1
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating SimpleQR.")
                 ElseIf strProgramCode.Equals("startprogramewithnouac", StringComparison.OrdinalIgnoreCase) Then
-                    DeleteDotNetBinaries(strCurrentLocation)
+                    boolRunDeleteDotNetBinaries = True
 
                     boolIsNGENCompatible = False
                     strZIPFile = "Start Program at Startup without UAC Prompt.zip"
@@ -378,7 +379,7 @@ Module Module1
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating DNS Over HTTPS Well Known Servers.")
                 ElseIf strProgramCode.Equals("freesyslog", StringComparison.OrdinalIgnoreCase) Then
-                    DeleteDotNetBinaries(strCurrentLocation)
+                    boolRunDeleteDotNetBinaries = True
 
                     boolIsNGENCompatible = False
                     strZIPFile = "Free SysLog.zip"
@@ -490,6 +491,8 @@ Module Module1
                 SearchForProcessAndKillIt(strProgramEXE, False)
 
                 Console.WriteLine(" Done.") ' This tells the user that we're done killing the process of the program we're updating.
+
+                If boolRunDeleteDotNetBinaries Then DeleteDotNetBinaries(strCurrentLocation)
 
                 ColoredConsoleLineWriter("INFO:")
                 Console.WriteLine(" Opening ZIP file for file extraction.")
