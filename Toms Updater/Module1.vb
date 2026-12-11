@@ -3,7 +3,7 @@ Imports System.Security.Principal
 Imports System.Text.RegularExpressions
 
 Module Module1
-    Private Const strVersionString As String = "1.76.7"
+    Private Const strVersionString As String = "1.76.8"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
@@ -35,7 +35,6 @@ Module Module1
         DeleteDotNetBinariesSub(strCurrentLocation, "Microsoft.Win32.Registry.AccessControl.dll")
         DeleteDotNetBinariesSub(strCurrentLocation, "Microsoft.Win32.Registry.dll")
         DeleteDotNetBinariesSub(strCurrentLocation, "Microsoft.Win32.SystemEvents.dll")
-        DeleteDotNetBinariesSub(strCurrentLocation, "Microsoft.Windows.SDK.NET.dll")
         DeleteDotNetBinariesSub(strCurrentLocation, "mscordaccore_amd64_amd64_10.0.1626.57010.dll")
         DeleteDotNetBinariesSub(strCurrentLocation, "mscordaccore.dll")
         DeleteDotNetBinariesSub(strCurrentLocation, "mscordbi.dll")
@@ -232,7 +231,6 @@ Module Module1
         DeleteDotNetBinariesSub(strCurrentLocation, "System.Xml.XPath.dll")
         DeleteDotNetBinariesSub(strCurrentLocation, "System.Xml.XPath.XDocument.dll")
         DeleteDotNetBinariesSub(strCurrentLocation, "WindowsBase.dll")
-        DeleteDotNetBinariesSub(strCurrentLocation, "WinRT.Runtime.dll")
 
         For Each strFile As String In IO.Directory.EnumerateFiles(strCurrentLocation, "mscordaccore_amd64_amd64_*.dll", IO.SearchOption.TopDirectoryOnly)
             IO.File.Delete(strFile)
