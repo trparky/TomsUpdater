@@ -331,7 +331,7 @@ Module Module1
         Console.ResetColor()
 
         Dim ConsoleApplicationBase As New ApplicationServices.ConsoleApplicationBase
-        Dim strProgramCode As String
+        Dim strProgramCode, strTag As String
         Dim strProgramEXE, strZIPFile As String
         Dim strCurrentLocation As String = AppDomain.CurrentDomain.BaseDirectory
         Dim extractedFiles As New Specialized.StringCollection
@@ -339,36 +339,48 @@ Module Module1
         Dim boolIsNGENCompatible As Boolean = True
         Dim boolRunDeleteDotNetBinaries As Boolean = False
 
+        Dim strZIPFileURL, programZipFileSHA256URL As String
+
         If parsedArguments.Count > 0 AndAlso parsedArguments.ContainsKey("programcode") Then
             strProgramCode = parsedArguments("programcode")
+            strTag = If(parsedArguments.ContainsKey("tag"), parsedArguments("tag").ToString(), Nothing)
 
             If Not String.IsNullOrWhiteSpace(strProgramCode) Then
                 strProgramCode = strProgramCode.Trim
 
                 If strProgramCode.Equals("hasher", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
-
                     boolIsNGENCompatible = False
+
                     strZIPFile = "Hasher.zip"
                     strProgramEXE = "Hasher.exe"
+
+                    strZIPFileURL = $"https://github.com/trparky/Hasher/releases/download/{strTag}/Hasher.zip"
+                    programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating Hasher.")
                 ElseIf strProgramCode.Equals("simpleqr", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
-
                     boolIsNGENCompatible = False
+
                     strZIPFile = "SimpleQR.zip"
                     strProgramEXE = "SimpleQR.exe"
+
+                    strZIPFileURL = $"https://github.com/trparky/SimpleQR/releases/download/{strTag}/SimpleQR.zip"
+                    programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating SimpleQR.")
                 ElseIf strProgramCode.Equals("startprogramewithnouac", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
-
                     boolIsNGENCompatible = False
-                    strZIPFile = "Start Program at Startup without UAC Prompt.zip"
+
+                    strZIPFile = "Start.Program.at.Startup.without.UAC.Prompt.zip"
                     strProgramEXE = "Start Program at Startup without UAC Prompt.exe"
+
+                    strZIPFileURL = $"https://github.com/trparky/Start-Program-at-Startup-without-UAC-Prompt/releases/download/{strTag}/Start.Program.at.Startup.without.UAC.Prompt.zip"
+                    programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating Start Program at Startup without UAC Prompt.")
@@ -376,20 +388,29 @@ Module Module1
                     strZIPFile = "DNS Over HTTPS Well Known Servers.zip"
                     strProgramEXE = "DNS Over HTTPS Well Known Servers.exe"
 
+                    strZIPFileURL = $"{strBaseURL}{strZIPFile}"
+                    programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
+
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating DNS Over HTTPS Well Known Servers.")
                 ElseIf strProgramCode.Equals("freesyslog", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
-
                     boolIsNGENCompatible = False
-                    strZIPFile = "Free SysLog.zip"
+
+                    strZIPFile = "Free.SysLog.zip"
                     strProgramEXE = "Free SysLog.exe"
+
+                    strZIPFileURL = $"https://github.com/trparky/Free-SysLog/releases/download/{strTag}/Free.SysLog.zip"
+                    programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Updating Free SysLog.")
                 ElseIf strProgramCode.Equals("scheduledtaskscanner", StringComparison.OrdinalIgnoreCase) Then
                     strZIPFile = "Scheduled Task Scanner.zip"
                     strProgramEXE = "Scheduled Task Scanner.exe"
+
+                    strZIPFileURL = $"{strBaseURL}{strZIPFile}"
+                    programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine(" Scheduled Task Scanner.")
@@ -414,7 +435,7 @@ Module Module1
 
                 Dim startInfo As New ProcessStartInfo With {
                     .FileName = "updater.exe",
-                    .Arguments = $"--programcode={strProgramCode}",
+                    .Arguments = $"--programcode={strProgramCode}" & If(String.IsNullOrEmpty(strTag), "", $" --tag={strTag}"),
                     .Verb = "runas"
                 }
 
@@ -424,9 +445,6 @@ Module Module1
                 Console.WriteLine(" Yes. Continuing update process.")
             End If
 
-            Dim strCombinedZIPFileURL As String = $"{strBaseURL}{strZIPFile}"
-            Dim programZipFileSHA256URL = $"{strCombinedZIPFileURL}.sha2"
-
             Dim httpHelper As HttpHelper = CreateNewHTTPHelperObject()
             httpHelper.SetHTTPTimeout = 5
 
@@ -434,7 +452,7 @@ Module Module1
             Dim boolDidWeGetRemoteFileStats As Boolean = False
 
             Try
-                httpHelper.GetRemoteFileStats(strCombinedZIPFileURL, RemoteFileStats, True)
+                httpHelper.GetRemoteFileStats(strZIPFileURL, RemoteFileStats, True)
                 boolDidWeGetRemoteFileStats = True
             Catch ex As Exception
                 ' Do nothing
@@ -448,14 +466,14 @@ Module Module1
                 ' If we were then we display the file size and last modified date of the ZIP file. If we weren't then we just
                 ' display that we're downloading the ZIP file.
                 If boolDidWeGetRemoteFileStats AndAlso RemoteFileStats.contentLength <> 0 Then
-                    Console.Write($" Downloading ZIP package file ""{strZIPFile}"" from ""{strCombinedZIPFileURL}"" (File Size: {FileSizeToHumanSize(RemoteFileStats.contentLength)}, Last Modified: {Date.Parse(RemoteFileStats.headers("Last-Modified")).ToLocalTime})...")
+                    Console.Write($" Downloading ZIP package file ""{strZIPFile}"" from ""{strZIPFileURL}"" (File Size: {FileSizeToHumanSize(RemoteFileStats.contentLength)}, Last Modified: {Date.Parse(RemoteFileStats.headers("Last-Modified")).ToLocalTime})...")
                 Else
-                    Console.Write($" Downloading ZIP package file ""{strZIPFile}"" from ""{strCombinedZIPFileURL}""...")
+                    Console.Write($" Downloading ZIP package file ""{strZIPFile}"" from ""{strZIPFileURL}""...")
                 End If
 
                 ' This calls the DownloadFile function to download the ZIP file from the web and store it in the
                 ' memoryStreamWithContentsFromTheWeb object. If it fails then we abort the update process.
-                If Not httpHelper.DownloadFile(strCombinedZIPFileURL, memoryStreamWithContentsFromTheWeb, False) Then
+                If Not httpHelper.DownloadFile(strZIPFileURL, memoryStreamWithContentsFromTheWeb, False) Then
                     Console.ForegroundColor = ConsoleColor.Red
                     Console.WriteLine(" Something went wrong, update process aborted.")
                     Console.ResetColor()
