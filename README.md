@@ -11,3 +11,9 @@ Please refer to the LICENSE file for the updated terms. Previous versions were l
 
 ## Contributions
 We welcome contributions to Tom's Updater! If you’ve made improvements or fixes, please submit a pull request. All contributions must comply with the GPLv3 license, which means any modifications you make should also be shared with the community.
+
+## Security & Transparency
+
+This project is fully open source. GitHub Actions now compiles and packages the program, and GitHub Releases hosts the downloads and their SHA-256 checksums.
+
+Previously, I built the program on my own computer and uploaded it myself. You had to take my word that the download came from the source code in this repository. Now you can see which commit a release was built from, read the workflow that built it, and inspect the build logs under the Actions tab. You can also compare the SHA-256 checksum of your download with the one published alongside it.
