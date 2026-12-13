@@ -41,7 +41,7 @@ jobs:
           $revision = $version.Groups['revision'].Value
 
           "file_version=$mainVersion.$buildNumber.$revision" >> $env:GITHUB_OUTPUT
-          "release_title=Version $mainVersion Build $buildNumber" >> $env:GITHUB_OUTPUT
+          "release_title=Version $mainVersion.$buildNumber" >> $env:GITHUB_OUTPUT
           "release_tag=v$mainVersion.$buildNumber" >> $env:GITHUB_OUTPUT
 
       - name: Build .NET Framework 4.8.1 app
