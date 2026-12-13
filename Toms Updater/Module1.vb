@@ -331,7 +331,7 @@ Module Module1
         Console.ResetColor()
 
         Dim ConsoleApplicationBase As New ApplicationServices.ConsoleApplicationBase
-        Dim strProgramCode, strTag As String
+        Dim strProgramCode As String
         Dim strProgramEXE, strZIPFile As String
         Dim strCurrentLocation As String = AppDomain.CurrentDomain.BaseDirectory
         Dim extractedFiles As New Specialized.StringCollection
@@ -343,7 +343,6 @@ Module Module1
 
         If parsedArguments.Count > 0 AndAlso parsedArguments.ContainsKey("programcode") Then
             strProgramCode = parsedArguments("programcode")
-            strTag = If(parsedArguments.ContainsKey("tag"), parsedArguments("tag").ToString(), Nothing)
 
             If Not String.IsNullOrWhiteSpace(strProgramCode) Then
                 strProgramCode = strProgramCode.Trim
@@ -355,7 +354,7 @@ Module Module1
                     strZIPFile = "Hasher.zip"
                     strProgramEXE = "Hasher.exe"
 
-                    strZIPFileURL = $"https://github.com/trparky/Hasher/releases/download/{strTag}/Hasher.zip"
+                    strZIPFileURL = "https://github.com/trparky/Hasher/releases/latest/download/Hasher.zip"
                     programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
@@ -367,7 +366,7 @@ Module Module1
                     strZIPFile = "SimpleQR.zip"
                     strProgramEXE = "SimpleQR.exe"
 
-                    strZIPFileURL = $"https://github.com/trparky/SimpleQR/releases/download/{strTag}/SimpleQR.zip"
+                    strZIPFileURL = "https://github.com/trparky/SimpleQR/releases/latest/download/SimpleQR.zip"
                     programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
@@ -379,7 +378,7 @@ Module Module1
                     strZIPFile = "Start.Program.at.Startup.without.UAC.Prompt.zip"
                     strProgramEXE = "Start Program at Startup without UAC Prompt.exe"
 
-                    strZIPFileURL = $"https://github.com/trparky/Start-Program-at-Startup-without-UAC-Prompt/releases/download/{strTag}/Start.Program.at.Startup.without.UAC.Prompt.zip"
+                    strZIPFileURL = "https://github.com/trparky/Start-Program-at-Startup-without-UAC-Prompt/releases/latest/download/Start.Program.at.Startup.without.UAC.Prompt.zip"
                     programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
@@ -400,7 +399,7 @@ Module Module1
                     strZIPFile = "Free.SysLog.zip"
                     strProgramEXE = "Free SysLog.exe"
 
-                    strZIPFileURL = $"https://github.com/trparky/Free-SysLog/releases/download/{strTag}/Free.SysLog.zip"
+                    strZIPFileURL = "https://github.com/trparky/Free-SysLog/releases/latest/download/Free.SysLog.zip"
                     programZipFileSHA256URL = $"{strZIPFileURL}.sha2"
 
                     ColoredConsoleLineWriter("INFO:")
@@ -435,7 +434,7 @@ Module Module1
 
                 Dim startInfo As New ProcessStartInfo With {
                     .FileName = "updater.exe",
-                    .Arguments = $"--programcode={strProgramCode}" & If(String.IsNullOrEmpty(strTag), "", $" --tag={strTag}"),
+                    .Arguments = $"--programcode={strProgramCode}",
                     .Verb = "runas"
                 }
 
