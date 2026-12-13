@@ -62,11 +62,11 @@ jobs:
         run: |
           $publishDir = Join-Path $env:GITHUB_WORKSPACE "Toms Updater\bin\Release"
           $exePath = Join-Path $publishDir "updater.exe"
-          $sha2Path = Join-Path $publishDir "updater.sha2"
+          $sha2Path = Join-Path $publishDir "updater.exe.sha2"
 
           Move-Item -LiteralPath (Join-Path $publishDir "Toms Updater.exe") -Destination $exePath -Force -ErrorAction Stop
 
-          $hash = (Get-FileHash -LiteralPath $exePath -Algorithm SHA512).Hash
+          $hash = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash
           Set-Content -LiteralPath $sha2Path -Value $hash -NoNewline -Encoding ascii
           
           $assets = @(
