@@ -517,6 +517,7 @@ Module Module1
                 ' This sets up the variables that we use later in this code.
                 Dim strLocalFileHash, strHashOfFileInZIP, strDestinationPath As String
                 Dim strExtractionRoot As String = Path.GetFullPath(strCurrentLocation).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) & Path.DirectorySeparatorChar
+                Dim fileModifiedDate As Date
 
                 Try
                     ' This is the zipFileObject that's used to extract the contents of the ZIP file we downloaded from the web.
@@ -532,6 +533,8 @@ Module Module1
                                 ' This checks to see if the fileInZIP object is Nothing or if the fileInZIP.Name is Nothing or empty. If it is then we skip this file and continue to the next file in the ZIP file.
                                 If fileInZIP Is Nothing Then Continue For
                                 If String.IsNullOrEmpty(fileInZIP.Name) Then Continue For
+
+                                fileModifiedDate = fileInZIP.LastWriteTime.UtcDateTime
 
                                 ' This is the MemoryStream that'll hold the contents of the file we are extracting from the ZIP file.
                                 Using workingMemoryStream As New MemoryStream
@@ -587,7 +590,7 @@ Module Module1
                                             ' This calls the WriteExtractedFileToDisk function to write the contents of the workingMemoryStream
                                             ' object to disk. If it fails then we abort the update process. The workingMemoryStream object
                                             ' contains the contents of the file we're extracting from the ZIP file.
-                                            If Not WriteExtractedFileToDisk(strCurrentLocation, strDestinationPath, workingMemoryStream) Then Exit Sub
+                                            If Not WriteExtractedFileToDisk(strCurrentLocation, strDestinationPath, workingMemoryStream, fileModifiedDate) Then Exit Sub
                                         End If
                                     Else
                                         ' This tells the user that the fileInZIP.FullName is trying to extract a
@@ -644,7 +647,7 @@ Module Module1
     ' contains the contents of the file we're extracting from the ZIP file, and writes it to disk at the specified path. If it
     ' fails then we abort the update process. We pass the strCurrentLocation, validated destination path, and workingMemoryStream objects to this
     ' function so that we can use them to write the file to disk.
-    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, strFileNamePath As String, ByRef zipFileMemoryStream As MemoryStream) As Boolean
+    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, strFileNamePath As String, ByRef zipFileMemoryStream As MemoryStream, modifiedDate As Date) As Boolean
         Try
             ' Generate a random temporary file path in the application's installation
             ' directory to ensure that the temporary file resides on the same volume.
@@ -676,6 +679,11 @@ Module Module1
             Else
                 ' This moves the new file we just wrote to disk to the destination path.
                 File.Move(strTempFilePath, strFileNamePath)
+            End If
+
+            ' Set the modified date of the extracted file.
+            If modifiedDate <> Date.MinValue Then
+                File.SetLastWriteTimeUtc(strFileNamePath, modifiedDate)
             End If
 
             Console.WriteLine(" Done.") ' This tells the user that we're done writing the file to disk.
