@@ -3,11 +3,14 @@ Imports System.Security.Principal
 Imports System.Text.RegularExpressions
 
 Module Module1
-    Private Const strVersionString As String = "1.76.13"
+    Private Const strVersionString As String = "1.76.14"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
     Public strEXEPath As String = Process.GetCurrentProcess.MainModule.FileName
+    Private Const strBackupFileExtension As String = ".tomsupdaterbak"
+    Private newlyCreatedFiles As New List(Of String)
+    Private backupFiles As New List(Of String)
 
     Private Sub DeleteDotNetBinariesSub(strCurrentLocation As String, strFileName As String)
         Dim strFileToDelete As String = IO.Path.Combine(strCurrentLocation, strFileName)
@@ -449,6 +452,7 @@ Module Module1
 
             Dim RemoteFileStats As HttpHelper.RemoteFileStats = Nothing
             Dim boolDidWeGetRemoteFileStats As Boolean = False
+            Dim boolDidWeHaveAnyErrors As Boolean = False
 
             Try
                 httpHelper.GetRemoteFileStats(strZIPFileURL, RemoteFileStats, True)
@@ -509,14 +513,13 @@ Module Module1
 
                 Console.WriteLine(" Done.") ' This tells the user that we're done killing the process of the program we're updating.
 
-                If boolRunDeleteDotNetBinaries Then DeleteDotNetBinaries(strCurrentLocation)
-
                 ColoredConsoleLineWriter("INFO:")
                 Console.WriteLine(" Opening ZIP file for file extraction.")
 
                 ' This sets up the variables that we use later in this code.
                 Dim strLocalFileHash, strHashOfFileInZIP, strDestinationPath As String
                 Dim strExtractionRoot As String = Path.GetFullPath(strCurrentLocation).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) & Path.DirectorySeparatorChar
+                Dim fileModifiedDate As Date
 
                 Try
                     ' This is the zipFileObject that's used to extract the contents of the ZIP file we downloaded from the web.
@@ -526,12 +529,16 @@ Module Module1
                             ' Give the user an error message that the ZIP file is corrupt and we abort the update process.
                             ColoredConsoleLineWriter("ERROR:", ConsoleColor.Red)
                             Console.WriteLine(" No files found in ZIP file, possible corrupt ZIP file.")
+
+                            boolDidWeHaveAnyErrors = True
                         Else
                             ' This is the loop that goes through each file in the ZIP file and extracts it to the current location.
                             For Each fileInZIP As Compression.ZipArchiveEntry In zipFileObject.Entries
                                 ' This checks to see if the fileInZIP object is Nothing or if the fileInZIP.Name is Nothing or empty. If it is then we skip this file and continue to the next file in the ZIP file.
                                 If fileInZIP Is Nothing Then Continue For
                                 If String.IsNullOrEmpty(fileInZIP.Name) Then Continue For
+
+                                fileModifiedDate = fileInZIP.LastWriteTime.UtcDateTime
 
                                 ' This is the MemoryStream that'll hold the contents of the file we are extracting from the ZIP file.
                                 Using workingMemoryStream As New MemoryStream
@@ -587,31 +594,119 @@ Module Module1
                                             ' This calls the WriteExtractedFileToDisk function to write the contents of the workingMemoryStream
                                             ' object to disk. If it fails then we abort the update process. The workingMemoryStream object
                                             ' contains the contents of the file we're extracting from the ZIP file.
-                                            If Not WriteExtractedFileToDisk(strCurrentLocation, strDestinationPath, workingMemoryStream) Then Exit Sub
+                                            If Not WriteExtractedFileToDisk(strCurrentLocation, strDestinationPath, workingMemoryStream, fileModifiedDate) Then
+                                                boolDidWeHaveAnyErrors = True
+                                                Exit For
+                                            End If
                                         End If
                                     Else
                                         ' This tells the user that the fileInZIP.FullName is trying to extract a
                                         ' file outside of the current location and we abort the update process.
                                         ColoredConsoleLineWriter("ERROR:")
                                         Console.WriteLine($" ZIP entry ""{fileInZIP.FullName}"" points outside the extraction directory.")
-                                        Exit Sub
+                                        boolDidWeHaveAnyErrors = True
+                                        Exit For
                                     End If
                                 End Using
                             Next
                         End If
                     End Using
-
-                    ' This tells the user that we're closing the ZIP file and we're done extracting files from it.
-                    ColoredConsoleLineWriter("INFO:")
-                    Console.WriteLine(" Closing ZIP file.")
-                Catch ex As InvalidDataException
+                Catch ex As Exception
                     ColoredConsoleLineWriter("ERROR:", ConsoleColor.Red)
-                    Console.Write(" An InvalidDataException occurred while extracting files from ZIP file. Update process aborted.")
+                    Console.WriteLine($" An {ex.GetType().Name} occurred while extracting files from ZIP file. Update process aborted.")
 
                     Threading.Thread.Sleep(TimeSpan.FromSeconds(5).TotalMilliseconds)
-                    Exit Sub
+                    boolDidWeHaveAnyErrors = True
                 End Try
             End Using
+
+            ' This tells the user that we're closing the ZIP file and we're done extracting files from it.
+            ColoredConsoleLineWriter("INFO:")
+            Console.WriteLine(" Closing ZIP file.")
+
+            If boolDidWeHaveAnyErrors Then
+                ' This tells the user that something went wrong and we're walking the installation back to the previous state.
+                ColoredConsoleLineWriter("INFO:")
+                Console.WriteLine(" We had errors, walking the installation back.")
+
+                Dim fileInfo As FileInfo
+
+                If backupFiles.Count > 0 Then
+                    ColoredConsoleLineWriter("INFO:")
+                    Console.WriteLine($" Restoring backup files. {backupFiles.Count} were found.")
+
+                    For Each strFileName As String In backupFiles
+                        fileInfo = New FileInfo(strFileName)
+
+                        If fileInfo.Exists Then
+                            Try
+                                ' This replaces the existing file with the backup file we just found.
+                                Dim strOriginalFilePath As String = Path.ChangeExtension(fileInfo.FullName, Nothing)
+
+                                ColoredConsoleLineWriter("INFO:")
+                                Console.Write($" Walking back ""{strOriginalFilePath}""...")
+
+                                If File.Exists(strOriginalFilePath) Then
+                                    File.Replace(fileInfo.FullName, strOriginalFilePath, Nothing)
+                                Else
+                                    File.Move(fileInfo.FullName, strOriginalFilePath)
+                                End If
+
+                                Console.WriteLine(" Done.")
+                            Catch ex As Exception
+                                ' This tells the user that we failed to restore the backup file and we continue to the next file.
+                                ColoredConsoleLineWriter("ERROR:", ConsoleColor.Red)
+                                Console.WriteLine($" Failed to restore backup file ""{fileInfo.FullName}"".")
+                            End Try
+                        End If
+                    Next
+                End If
+
+                If newlyCreatedFiles.Count > 0 Then
+                    ColoredConsoleLineWriter("INFO:")
+                    Console.WriteLine($" Cleaning up newly created files. {newlyCreatedFiles.Count} were found.")
+
+                    For Each strFileName As String In newlyCreatedFiles
+                        Try
+                            If File.Exists(strFileName) Then
+                                File.Delete(strFileName)
+
+                                ColoredConsoleLineWriter("INFO:")
+                                Console.WriteLine($" Deleted newly created file ""{strFileName}"".")
+                            End If
+                        Catch ex As Exception
+                            ColoredConsoleLineWriter("WARNING:", ConsoleColor.Yellow)
+                            Console.WriteLine($" Failed to delete newly created file ""{strFileName}"".")
+                        End Try
+                    Next
+                End If
+
+                Exit Sub
+            Else
+                If backupFiles.Count > 0 Then
+                    ColoredConsoleLineWriter("INFO:")
+                    Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up backup files. {backupFiles.Count} were found")
+
+                    For Each strFileName As String In backupFiles
+                        Try
+                            If IO.File.Exists(strFileName) Then
+                                IO.File.Delete(strFileName)
+
+                                ColoredConsoleLineWriter("INFO:")
+                                Console.WriteLine($" Deleted backup file ""{strFileName}"".")
+                            End If
+                        Catch ex As Exception
+                            ColoredConsoleLineWriter("WARNING:", ConsoleColor.Yellow)
+                            Console.WriteLine($" Failed to delete backup file ""{strFileName}"".")
+                        End Try
+                    Next
+                Else
+                    ColoredConsoleLineWriter("INFO:")
+                    Console.WriteLine(" No backup files found, nothing to clean up.")
+                End If
+            End If
+
+            If boolRunDeleteDotNetBinaries Then DeleteDotNetBinaries(strCurrentLocation)
 
             If Not boolIsNGENCompatible Then
                 ColoredConsoleLineWriter("INFO:")
@@ -644,7 +739,7 @@ Module Module1
     ' contains the contents of the file we're extracting from the ZIP file, and writes it to disk at the specified path. If it
     ' fails then we abort the update process. We pass the strCurrentLocation, validated destination path, and workingMemoryStream objects to this
     ' function so that we can use them to write the file to disk.
-    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, strFileNamePath As String, ByRef zipFileMemoryStream As MemoryStream) As Boolean
+    Private Function WriteExtractedFileToDisk(strCurrentLocation As String, strFileNamePath As String, ByRef zipFileMemoryStream As MemoryStream, modifiedDate As Date) As Boolean
         Try
             ' Generate a random temporary file path in the application's installation
             ' directory to ensure that the temporary file resides on the same volume.
@@ -659,10 +754,9 @@ Module Module1
                 Directory.CreateDirectory(strDestinationPath) ' Creates the directory and any subdirectories in the specified path.
             End If
 
-            ' This writes the contents of the zipFileMemoryStream to disk at the specified path. We use
-            ' FileMode.OpenOrCreate to open the file if it exists or create it if it doesn't.
-            Using fileStream As New FileStream(strTempFilePath, FileMode.OpenOrCreate)
-                fileStream.SetLength(0) ' Truncate the file to zero length before writing new contents.
+            ' Create a new temporary file with exclusive write access. If the temporary filename already
+            ' exists, an IOException will be thrown rather than overwriting an existing file.
+            Using fileStream As New FileStream(strTempFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None)
                 zipFileMemoryStream.CopyTo(fileStream) ' Copies the contents of the zipFileMemoryStream to the fileStream, which writes it to disk.
             End Using
 
@@ -672,10 +766,18 @@ Module Module1
             If File.Exists(strFileNamePath) Then
                 ' This replaces the existing file with the new file we just wrote to disk.
                 ' We use File.Replace() to replace the existing file with the new file.
-                File.Replace(strTempFilePath, strFileNamePath, Nothing)
+                File.Replace(strTempFilePath, strFileNamePath, strFileNamePath & strBackupFileExtension)
+                backupFiles.Add(strFileNamePath & strBackupFileExtension)
             Else
                 ' This moves the new file we just wrote to disk to the destination path.
                 File.Move(strTempFilePath, strFileNamePath)
+
+                newlyCreatedFiles.Add(strFileNamePath)
+            End If
+
+            ' Set the modified date of the extracted file.
+            If modifiedDate <> Date.MinValue Then
+                File.SetLastWriteTimeUtc(strFileNamePath, modifiedDate)
             End If
 
             Console.WriteLine(" Done.") ' This tells the user that we're done writing the file to disk.
