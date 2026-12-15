@@ -629,54 +629,59 @@ Module Module1
                 ColoredConsoleLineWriter("INFO:")
                 Console.WriteLine(" We had errors, walking the installation back.")
 
-                Dim fileInfo As FileInfo
-
                 If backupFiles.Count > 0 Then
+                    Dim backupFileInfo As FileInfo
+                    Dim strOriginalFilePath As String
+
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine($" Restoring backup files. {backupFiles.Count} were found.")
 
-                    For Each strFileName As String In backupFiles
-                        fileInfo = New FileInfo(strFileName)
+                    For Each strFileNameInBackupFiles As String In backupFiles
+                        backupFileInfo = New FileInfo(strFileNameInBackupFiles)
 
-                        If fileInfo.Exists Then
+                        If backupFileInfo.Exists Then
                             Try
                                 ' This replaces the existing file with the backup file we just found.
-                                Dim strOriginalFilePath As String = Path.ChangeExtension(fileInfo.FullName, Nothing)
+                                strOriginalFilePath = Path.ChangeExtension(backupFileInfo.FullName, Nothing)
 
                                 ColoredConsoleLineWriter("INFO:")
                                 Console.Write($" Walking back ""{strOriginalFilePath}""...")
 
                                 If File.Exists(strOriginalFilePath) Then
-                                    File.Replace(fileInfo.FullName, strOriginalFilePath, Nothing)
+                                    File.Replace(backupFileInfo.FullName, strOriginalFilePath, Nothing)
                                 Else
-                                    File.Move(fileInfo.FullName, strOriginalFilePath)
+                                    File.Move(backupFileInfo.FullName, strOriginalFilePath)
                                 End If
 
                                 Console.WriteLine(" Done.")
                             Catch ex As Exception
                                 ' This tells the user that we failed to restore the backup file and we continue to the next file.
                                 ColoredConsoleLineWriter("ERROR:", ConsoleColor.Red)
-                                Console.WriteLine($" Failed to restore backup file ""{fileInfo.FullName}"".")
+                                Console.WriteLine($" Failed to restore backup file ""{backupFileInfo.FullName}"".")
                             End Try
                         End If
                     Next
                 End If
 
                 If newlyCreatedFiles.Count > 0 Then
+                    Dim newlyCreatedFileInfo As FileInfo
+
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine($" Cleaning up newly created files. {newlyCreatedFiles.Count} were found.")
 
-                    For Each strFileName As String In newlyCreatedFiles
+                    For Each strFileNameInNewlyCreatedFiles As String In newlyCreatedFiles
+                        newlyCreatedFileInfo = New FileInfo(strFileNameInNewlyCreatedFiles)
+
                         Try
-                            If File.Exists(strFileName) Then
-                                File.Delete(strFileName)
+                            If newlyCreatedFileInfo.Exists() Then
+                                File.Delete(newlyCreatedFileInfo.FullName)
 
                                 ColoredConsoleLineWriter("INFO:")
-                                Console.WriteLine($" Deleted newly created file ""{strFileName}"".")
+                                Console.WriteLine($" Deleted newly created file ""{newlyCreatedFileInfo.FullName}"".")
                             End If
                         Catch ex As Exception
                             ColoredConsoleLineWriter("WARNING:", ConsoleColor.Yellow)
-                            Console.WriteLine($" Failed to delete newly created file ""{strFileName}"".")
+                            Console.WriteLine($" Failed to delete newly created file ""{newlyCreatedFileInfo.FullName}"".")
                         End Try
                     Next
                 End If
@@ -684,20 +689,24 @@ Module Module1
                 Exit Sub
             Else
                 If backupFiles.Count > 0 Then
+                    Dim backupFileInfo As FileInfo
+
                     ColoredConsoleLineWriter("INFO:")
                     Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up backup files. {backupFiles.Count} were found")
 
-                    For Each strFileName As String In backupFiles
+                    For Each strFileNameInBackupFiles As String In backupFiles
+                        backupFileInfo = New FileInfo(strFileNameInBackupFiles)
+
                         Try
-                            If IO.File.Exists(strFileName) Then
-                                IO.File.Delete(strFileName)
+                            If backupFileInfo.Exists() Then
+                                IO.File.Delete(backupFileInfo.FullName)
 
                                 ColoredConsoleLineWriter("INFO:")
-                                Console.WriteLine($" Deleted backup file ""{strFileName}"".")
+                                Console.WriteLine($" Deleted backup file ""{backupFileInfo.FullName}"".")
                             End If
                         Catch ex As Exception
                             ColoredConsoleLineWriter("WARNING:", ConsoleColor.Yellow)
-                            Console.WriteLine($" Failed to delete backup file ""{strFileName}"".")
+                            Console.WriteLine($" Failed to delete backup file ""{backupFileInfo.FullName}"".")
                         End Try
                     Next
                 Else
