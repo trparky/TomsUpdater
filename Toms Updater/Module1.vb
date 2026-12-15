@@ -744,10 +744,17 @@ Module Module1
         End If
     End Sub
 
-    ' This function is the meat and potatoes of the update process. It takes the contents of the workingMemoryStream object, which
-    ' contains the contents of the file we're extracting from the ZIP file, and writes it to disk at the specified path. If it
-    ' fails then we abort the update process. We pass the strCurrentLocation, validated destination path, and workingMemoryStream objects to this
-    ' function so that we can use them to write the file to disk.
+    ''' <summary>
+    ''' This function is the meat and potatoes of the update process. It takes the contents of the workingMemoryStream object which
+    ''' contains the contents of the file we're extracting from the ZIP file and writes it to disk at the specified path. If it
+    ''' fails then we return False and the calling function walks the installation back to the previous state and exits the program.
+    ''' If it succeeds then we return True and the calling function continues on with the update process.
+    ''' </summary>
+    ''' <param name="strCurrentLocation">The current location of the updater executable.</param>
+    ''' <param name="strFileNamePath">The path of the file to be extracted.</param>
+    ''' <param name="zipFileMemoryStream">The MemoryStream containing the file contents.</param>
+    ''' <param name="modifiedDate">The date to set as the modification time for the extracted file.</param>
+    ''' <returns>A Boolean value indicating whether the file was written successfully.</returns>
     Private Function WriteExtractedFileToDisk(strCurrentLocation As String, strFileNamePath As String, ByRef zipFileMemoryStream As MemoryStream, modifiedDate As Date) As Boolean
         Try
             ' Generate a random temporary file path in the application's installation
