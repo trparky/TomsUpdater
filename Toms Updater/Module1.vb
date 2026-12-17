@@ -4,7 +4,7 @@ Imports System.Text.RegularExpressions
 Imports System.Web.Security
 
 Module Module1
-    Private Const strVersionString As String = "1.76.16"
+    Private Const strVersionString As String = "1.76.17"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
