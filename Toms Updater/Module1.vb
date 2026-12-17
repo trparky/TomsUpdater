@@ -3,7 +3,7 @@ Imports System.Security.Principal
 Imports System.Text.RegularExpressions
 
 Module Module1
-    Private Const strVersionString As String = "1.76.14"
+    Private Const strVersionString As String = "1.76.16"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
@@ -627,14 +627,14 @@ Module Module1
             If boolDidWeHaveAnyErrors Then
                 ' This tells the user that something went wrong and we're walking the installation back to the previous state.
                 ColoredConsoleLineWriter("INFO:")
-                Console.WriteLine(" We had errors, walking the installation back.")
+                Console.WriteLine(" We experienced errors while extracting the updated programfiles from the ZIP file, we're now walking the update back to the previous state.")
 
                 If backupFiles.Count > 0 Then
                     Dim backupFileInfo As FileInfo
                     Dim strOriginalFilePath As String
 
                     ColoredConsoleLineWriter("INFO:")
-                    Console.WriteLine($" Restoring backup files. {backupFiles.Count} were found.")
+                    Console.WriteLine($" Restoring backup files. {backupFiles.Count} {If(backupFiles.Count = 1, "file", "files")} were found.")
 
                     For Each strFileNameInBackupFiles As String In backupFiles
                         backupFileInfo = New FileInfo(strFileNameInBackupFiles)
@@ -667,7 +667,7 @@ Module Module1
                     Dim newlyCreatedFileInfo As FileInfo
 
                     ColoredConsoleLineWriter("INFO:")
-                    Console.WriteLine($" Cleaning up newly created files. {newlyCreatedFiles.Count} were found.")
+                    Console.WriteLine($" Cleaning up newly created files. {newlyCreatedFiles.Count} {If(newlyCreatedFiles.Count = 1, "file", "files")} were found.")
 
                     For Each strFileNameInNewlyCreatedFiles As String In newlyCreatedFiles
                         newlyCreatedFileInfo = New FileInfo(strFileNameInNewlyCreatedFiles)
@@ -692,7 +692,7 @@ Module Module1
                     Dim backupFileInfo As FileInfo
 
                     ColoredConsoleLineWriter("INFO:")
-                    Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up backup files. {backupFiles.Count} were found")
+                    Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up the backup files. {backupFiles.Count} {If(backupFiles.Count = 1, "file", "files")} were found")
 
                     For Each strFileNameInBackupFiles As String In backupFiles
                         backupFileInfo = New FileInfo(strFileNameInBackupFiles)
