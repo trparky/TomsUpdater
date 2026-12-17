@@ -1,9 +1,10 @@
 ﻿Imports System.IO
 Imports System.Security.Principal
 Imports System.Text.RegularExpressions
+Imports System.Web.Security
 
 Module Module1
-    Private Const strVersionString As String = "1.76.16"
+    Private Const strVersionString As String = "1.76.17"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
@@ -341,6 +342,7 @@ Module Module1
         Dim parsedArguments As Dictionary(Of String, Object) = ParseArguments(ConsoleApplicationBase.CommandLineArgs)
         Dim boolIsNGENCompatible As Boolean = True
         Dim boolRunDeleteDotNetBinaries As Boolean = False
+        Dim boolDeleteCrashReporterDLL As Boolean = False
 
         Dim strZIPFileURL, programZipFileSHA256URL As String
 
@@ -353,6 +355,7 @@ Module Module1
                 If strProgramCode.Equals("hasher", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
                     boolIsNGENCompatible = False
+                    boolDeleteCrashReporterDLL = True
 
                     strZIPFile = "Hasher.zip"
                     strProgramEXE = "Hasher.exe"
@@ -398,6 +401,7 @@ Module Module1
                 ElseIf strProgramCode.Equals("freesyslog", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
                     boolIsNGENCompatible = False
+                    boolDeleteCrashReporterDLL = True
 
                     strZIPFile = "Free.SysLog.zip"
                     strProgramEXE = "Free SysLog.exe"
@@ -716,6 +720,21 @@ Module Module1
             End If
 
             If boolRunDeleteDotNetBinaries Then DeleteDotNetBinaries(strCurrentLocation)
+
+            If boolDeleteCrashReporterDLL Then
+                ColoredConsoleLineWriter("INFO:")
+                Console.Write(" Checking for CrashReporter.NET.dll...")
+
+                Dim strPathToCrashReporterDLL As String = IO.Path.Combine(strCurrentLocation, "CrashReporter.NET.dll")
+
+                If IO.File.Exists(strPathToCrashReporterDLL) Then
+                    Console.Write(" File found. Deleting...")
+                    IO.File.Delete(strPathToCrashReporterDLL)
+                    Console.WriteLine(" Done.")
+                Else
+                    Console.WriteLine(" File not found.")
+                End If
+            End If
 
             If Not boolIsNGENCompatible Then
                 ColoredConsoleLineWriter("INFO:")
