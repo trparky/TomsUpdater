@@ -696,7 +696,7 @@ Module Module1
                     Dim backupFileInfo As FileInfo
 
                     ColoredConsoleLineWriter("INFO:")
-                    Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up the backup files. {backupFiles.Count} {If(backupFiles.Count = 1, "file", "files")} were found")
+                    Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up the backup files. {backupFiles.Count} {If(backupFiles.Count = 1, "file", "files")} were found.")
 
                     For Each strFileNameInBackupFiles As String In backupFiles
                         backupFileInfo = New FileInfo(strFileNameInBackupFiles)
