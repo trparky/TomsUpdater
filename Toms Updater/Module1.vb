@@ -4,7 +4,7 @@ Imports System.Text.RegularExpressions
 Imports System.Web.Security
 
 Module Module1
-    Private Const strVersionString As String = "1.76.17"
+    Private Const strVersionString As String = "1.76.18"
     Private Const strMessageBoxTitleText As String = "Tom's Updater"
     Private Const strBaseURL As String = "https://www.toms-world.org/download/"
     Private Const byteRoundFileSizes As Short = 2
@@ -696,7 +696,7 @@ Module Module1
                     Dim backupFileInfo As FileInfo
 
                     ColoredConsoleLineWriter("INFO:")
-                    Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up the backup files. {backupFiles.Count} {If(backupFiles.Count = 1, "file", "files")} were found")
+                    Console.WriteLine($" Since the extraction of the files completed successfully, we can now clean up the backup files. {backupFiles.Count} {If(backupFiles.Count = 1, "file", "files")} were found.")
 
                     For Each strFileNameInBackupFiles As String In backupFiles
                         backupFileInfo = New FileInfo(strFileNameInBackupFiles)
