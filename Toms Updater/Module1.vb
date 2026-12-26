@@ -343,6 +343,7 @@ Module Module1
         Dim boolIsNGENCompatible As Boolean = True
         Dim boolRunDeleteDotNetBinaries As Boolean = False
         Dim boolDeleteCrashReporterDLL As Boolean = False
+        Dim boolDeleteCreateDumpEXE As Boolean = False
 
         Dim strZIPFileURL, programZipFileSHA256URL As String
 
@@ -356,6 +357,7 @@ Module Module1
                     boolRunDeleteDotNetBinaries = True
                     boolIsNGENCompatible = False
                     boolDeleteCrashReporterDLL = True
+                    boolDeleteCreateDumpEXE = True
 
                     strZIPFile = "Hasher.zip"
                     strProgramEXE = "Hasher.exe"
@@ -368,6 +370,7 @@ Module Module1
                 ElseIf strProgramCode.Equals("simpleqr", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
                     boolIsNGENCompatible = False
+                    boolDeleteCreateDumpEXE = True
 
                     strZIPFile = "SimpleQR.zip"
                     strProgramEXE = "SimpleQR.exe"
@@ -380,6 +383,7 @@ Module Module1
                 ElseIf strProgramCode.Equals("startprogramewithnouac", StringComparison.OrdinalIgnoreCase) Then
                     boolRunDeleteDotNetBinaries = True
                     boolIsNGENCompatible = False
+                    boolDeleteCreateDumpEXE = True
 
                     strZIPFile = "Start.Program.at.Startup.without.UAC.Prompt.zip"
                     strProgramEXE = "Start Program at Startup without UAC Prompt.exe"
@@ -402,6 +406,7 @@ Module Module1
                     boolRunDeleteDotNetBinaries = True
                     boolIsNGENCompatible = False
                     boolDeleteCrashReporterDLL = True
+                    boolDeleteCreateDumpEXE = True
 
                     strZIPFile = "Free.SysLog.zip"
                     strProgramEXE = "Free SysLog.exe"
@@ -730,6 +735,21 @@ Module Module1
                 If IO.File.Exists(strPathToCrashReporterDLL) Then
                     Console.Write(" File found. Deleting...")
                     IO.File.Delete(strPathToCrashReporterDLL)
+                    Console.WriteLine(" Done.")
+                Else
+                    Console.WriteLine(" File not found.")
+                End If
+            End If
+
+            If boolDeleteCreateDumpEXE Then
+                ColoredConsoleLineWriter("INFO:")
+                Console.Write(" Checking for createdump.exe...")
+
+                Dim strPathToCreateDumpEXE As String = IO.Path.Combine(strCurrentLocation, "createdump.exe")
+
+                If IO.File.Exists(strPathToCreateDumpEXE) Then
+                    Console.Write(" File found. Deleting...")
+                    IO.File.Delete(strPathToCreateDumpEXE)
                     Console.WriteLine(" Done.")
                 Else
                     Console.WriteLine(" File not found.")
